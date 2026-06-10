@@ -1,0 +1,76 @@
+version: '3.5'
+
+services:
+  users_data:
+    image: user_data:2.1.0
+    container_name: vida-rosa-users-data-container  
+    restart: always
+    env_file:
+      - .app_testing.env
+    networks:
+      - vida-rosa-testing-network
+    depends_on:
+      - postgres
+    command: gunicorn -w 4 -b 0.0.0.0:5000 wsgi:app
+  
+  hallazgos:
+    image: hallazgos:2.1.0
+    container_name: vida-rosa-hallazgos-container
+    restart: always
+    env_file:
+      - .app_testing.env
+    networks:
+      - vida-rosa-testing-network
+    depends_on:
+      - postgres
+    command: gunicorn -w 4 -b 0.0.0.0:5001 wsgi:app
+
+  preguntados:
+    image: preguntados:2.1.0
+    container_name: vida-rosa-preguntados-container
+    restart: always
+    env_file:
+      - .app_testing.env
+    networks:
+      - vida-rosa-testing-network
+    depends_on:
+      - postgres    
+    command: gunicorn -w 4 -b 0.0.0.0:5002 wsgi:app
+
+  webserver_vida_rosa:
+    image: nginx:latest
+    container_name: vida-rosa-webserver-container
+    restart: always
+    ports:
+      - "80:80"
+    networks:
+      - vida-rosa-testing-network
+    depends_on:
+      - users_data
+      - hallazgos
+      - preguntados
+    volumes:
+      - ./nginx/conf.d/:/etc/nginx/conf.d/:ro
+
+  postgres:
+    image: vida_rosa_bd:2.1.0
+    container_name: vida-rosa-bd-container
+    restart: always
+    env_file:
+      - .db_testing.env
+    volumes:
+      - postgres-testing:/var/lib/postgresql/data
+    networks:
+      vida-rosa-testing-network:
+        ipv4_address: 172.18.0.22
+
+volumes:
+  postgres-testing:
+
+networks:
+  vida-rosa-testing-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.18.0.0/16
